@@ -21,6 +21,18 @@ Preact UI  →  CBOR AppEvent  →  Worker  →  Wasm engine
 
 Canonical state lives in Wasm. The main thread holds only a renderable view-model. Side effects (timers, I/O) run on the main thread and complete as events.
 
+## Vite / worker bundling
+
+`createWorkerClient` takes a `createWorker` factory — **not** a worker URL. Instantiate the worker in your app module so Vite can trace `new Worker(new URL(...))` and bundle the worker script and Wasm:
+
+```ts
+createWorkerClient({
+  createWorker: () =>
+    new Worker(new URL("./app-worker.ts", import.meta.url), { type: "module" }),
+  // ...
+});
+```
+
 ## License
 
 MIT

@@ -20,7 +20,8 @@ export type WorkerClientOptions<
   TPatch extends ViewModelPatch,
   TEffect,
 > = {
-  workerUrl: URL;
+  /** Construct the worker in app code so bundlers (e.g. Vite) emit the worker + Wasm chunks. */
+  createWorker: () => Worker;
   encodeInput: (input: TInput) => Uint8Array;
   decodeOutput: (bytes: ArrayBuffer) => TOutput;
   parseUpdate: (output: TOutput) => EngineUpdate<TViewModel, TPatch, TEffect>;
@@ -36,7 +37,7 @@ type Job<TInput, TViewModel, TPatch extends ViewModelPatch, TEffect> = {
 export function createWorkerClient<TInput, TOutput, TViewModel, TPatch extends ViewModelPatch, TEffect>(
   options: WorkerClientOptions<TInput, TOutput, TViewModel, TPatch, TEffect>,
 ): WorkerClient<TInput, TOutput, TViewModel, TPatch, TEffect> {
-  const worker = new Worker(options.workerUrl, { type: "module" });
+  const worker = options.createWorker();
   const jobs: Job<TInput, TViewModel, TPatch, TEffect>[] = [];
   let busy = false;
 
@@ -63,7 +64,8 @@ export function createWorkerClient<TInput, TOutput, TViewModel, TPatch extends V
   };
 
   worker.onerror = (err) => {
-    jobs.forEach((j) => j.reject(new Error(String(err.message))));
+    const message = err.message || "Worker failed";
+    jobs.forEach((j) => j.reject(new Error(message)));
     jobs.length = 0;
     busy = false;
   };
